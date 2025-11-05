@@ -5,7 +5,7 @@ from enum import Enum
 
 
 # -----------------------------------------------
-# ENUMS
+# ENUMS (Tipos de datos fijos)
 # -----------------------------------------------
 class EstadoAlimento(str, Enum):
     ACTIVO = "ACTIVO"
@@ -50,12 +50,13 @@ class TipoMembresia(SQLModel, table=True):
 
 
 # -----------------------------------------------
-# TABLA: LoncheraAlimento (Tabla Puente)
+# TABLA: LoncheraAlimento (Tabla Puente N-M)
 # -----------------------------------------------
 class LoncheraAlimento(SQLModel, table=True):
     lonchera_id: int = Field(foreign_key="lonchera.id", primary_key=True)
     alimento_id: int = Field(foreign_key="alimento.id", primary_key=True)
-    cantidad: int
+
+    cantidad: int  # Ej: 1 (unidad), 100 (gramos)
 
     lonchera: "Lonchera" = Relationship(back_populates="alimento_links")
     alimento: "Alimento" = Relationship(back_populates="lonchera_links")
@@ -103,7 +104,7 @@ class Hijo(SQLModel, table=True):
 class Alimento(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nombre: str = Field(index=True)
-    tipo: str
+    tipo: str  # "Fruta", "Proteína", "Bebida", etc.
     kcal: int
     proteinas: int
     carbohidratos: int
@@ -117,7 +118,7 @@ class Alimento(SQLModel, table=True):
 
 
 # -----------------------------------------------
-# TABLA: Lonchera
+# TABLA: Lonchera (El "Pedido")
 # -----------------------------------------------
 class Lonchera(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -220,15 +221,13 @@ class InventarioMovimiento(SQLModel, table=True):
 # (Estos NO son tablas, son solo para FastAPI)
 # -----------------------------------------------
 
-# --- Esquemas de Rol (NUEVOS) ---
-# Un esquema simple para LEER un Rol
+# --- Esquemas de Rol (Lectura) ---
 class RolRead(SQLModel):
     id: int
     nombre: str
 
 
-# --- Esquemas de Membresía (NUEVOS) ---
-# Un esquema simple para LEER una Membresía
+# --- Esquemas de Membresía (Lectura) ---
 class TipoMembresiaRead(SQLModel):
     id: int
     nombre: str
@@ -236,7 +235,6 @@ class TipoMembresiaRead(SQLModel):
 
 
 # --- Esquemas de Usuario ---
-
 class UsuarioBase(SQLModel):
     nombre: str
     apellido: str
@@ -251,9 +249,76 @@ class UsuarioRead(UsuarioBase):
     id: int
 
 
-# --- Esquema de Usuario con Relaciones (CORREGIDO) ---
-# Ahora usa RolRead y TipoMembresiaRead
-# para EVITAR el bucle infinito.
 class UsuarioReadConRoles(UsuarioRead):
-    rol: RolRead  # <--- CORREGIDO
-    tipo_membresia: TipoMembresiaRead  # <--- CORREGIDO
+    rol: RolRead
+    tipo_membresia: TipoMembresiaRead
+
+
+# -----------------------------------------------
+# --- ESQUEMAS PARA ALIMENTO (NUEVO) ---
+# -----------------------------------------------
+
+class AlimentoBase(SQLModel):
+    nombre: str = Field(index=True)
+    tipo: str  # "Fruta", "Proteína", "Bebida", etc.
+    kcal: int
+    proteinas: int
+    carbohidratos: int
+    estado: EstadoAlimento = Field(default=EstadoAlimento.ACTIVO)
+
+
+class AlimentoCreate(AlimentoBase):
+    pass  # Usa los campos de AlimentoBase
+
+
+class AlimentoRead(AlimentoBase):
+    id: int
+
+
+class AlimentoUpdate(SQLModel):
+    # Esquema para actualizar: todos los campos son opcionales
+    nombre: Optional[str] = None
+    tipo: Optional[str] = None
+    kcal: Optional[int] = None
+    proteinas: Optional[int] = None
+    carbohidratos: Optional[int] = None
+    estado: Optional[EstadoAlimento] = None
+
+
+# -----------------------------------------------
+# --- ESQUEMAS PARA LONCHERA / PEDIDO (NUEVO) ---
+# -----------------------------------------------
+
+# --- Esquemas para la tabla intermedia ---
+class LoncheraAlimentoRead(SQLModel):
+    cantidad: int
+    alimento: AlimentoRead  # Muestra el alimento completo
+
+
+# --- Esquemas de Lonchera Base ---
+class LoncheraBase(SQLModel):
+    fecha: date
+    hijo_id: int
+
+
+# --- Esquema para CREAR una Lonchera ---
+class AlimentoLinkCreate(SQLModel):
+    alimento_id: int
+    cantidad: int
+
+
+class LoncheraCreate(LoncheraBase):
+    origen: OrigenLonchera = OrigenLonchera.PERSONALIZADA
+    # Al crear, recibimos una lista de IDs y cantidades
+    alimentos: list[AlimentoLinkCreate]
+
+
+# --- Esquemas para LEER una Lonchera ---
+class LoncheraRead(LoncheraBase):
+    id: int
+    origen: OrigenLonchera
+
+
+# Esquema para leer una lonchera CON sus alimentos
+class LoncheraReadConAlimentos(LoncheraRead):
+    alimento_links: list[LoncheraAlimentoRead]  # Muestra la lista de alimentos
