@@ -50,13 +50,15 @@ pip install -r requirements.txt
 
 uvicorn main:app --reload
 
-📚 Documentación Interactiva de la API
+---
+
+### 📚 Documentación Interactiva de la API
 
 Una vez que el servidor esté en ejecución, puedes acceder a la documentación interactiva (Swagger UI) generada automáticamente por FastAPI. Esta es la mejor herramienta para probar y entender los endpoints.
 
 Abre tu navegador y ve a: http://127.0.0.1:8000/docs
 
-🗂️ Endpoints Principales Implementados
+### 🗂️ Endpoints Principales Implementados
 Actualmente, la API cuenta con los siguientes grupos de endpoints:
 
 Usuarios (/usuarios/)
@@ -84,7 +86,9 @@ GET /loncheras/{lonchera_id}: Obtiene una lonchera específica con sus alimentos
 
 DELETE /loncheras/{lonchera_id}: Elimina una lonchera y sus alimentos asociados.
 
-👨‍💻 Autores
+---
+
+### 👨‍💻 Autores
 Este proyecto es desarrollado por:
 
 Luis David Rubio Ramírez
