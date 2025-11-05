@@ -1,7 +1,7 @@
-from sqlmodel import create_engine, SQLModel
+from sqlmodel import create_engine, SQLModel, Session
 
 # 1. Definimos la URL de la base de datos
-# Usamos SQLite para desarrollo local [cite: 190]
+# [cite_start]Usamos SQLite para desarrollo local [cite: 190]
 sqlite_file_name = "nutribox.db"
 sqlite_url = f"sqlite:///{sqlite_file_name}"
 
@@ -17,3 +17,11 @@ def create_db_and_tables():
     # que heredan de SQLModel (como Usuario, Rol, etc.)
     # y crea las tablas correspondientes en la base de datos.
     SQLModel.metadata.create_all(engine)
+
+
+# 4. Función de Dependencia (Dependency)
+def get_session():
+    # 'with' maneja el 'commit' (si todo va bien)
+    # y el 'rollback' (si hay un error) automáticamente.
+    with Session(engine) as session:
+        yield session
